@@ -1,0 +1,17 @@
+# Build & local caches
+/bin/
+*.exe
+*.test
+*.out
+coverage.out
+
+# Wrangler / Cloudflare secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+*.env
+.env.*
+
+# OS artifacts
+.DS_Store
+Thumbs.db
