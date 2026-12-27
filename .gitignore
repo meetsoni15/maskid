@@ -4,6 +4,8 @@
 *.test
 *.out
 coverage.out
+web/maskid.wasm
+web/wasm_exec.js
 
 # Wrangler / Cloudflare secrets
 .wrangler/
