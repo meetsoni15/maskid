@@ -18,9 +18,9 @@ func buildTestJPEGWithEXIFAndGPS() []byte {
 	tiff.WriteString("II")
 	_ = binary.Write(&tiff, binary.LittleEndian, uint16(42))
 	_ = binary.Write(&tiff, binary.LittleEndian, uint32(8))
-	_ = binary.Write(&tiff, binary.LittleEndian, uint16(1))    // 1 IFD entry
+	_ = binary.Write(&tiff, binary.LittleEndian, uint16(1))      // 1 IFD entry
 	_ = binary.Write(&tiff, binary.LittleEndian, uint16(0x8825)) // GPSInfoIFDPointer
-	_ = binary.Write(&tiff, binary.LittleEndian, uint16(4))    // LONG
+	_ = binary.Write(&tiff, binary.LittleEndian, uint16(4))      // LONG
 	_ = binary.Write(&tiff, binary.LittleEndian, uint32(1))
 	_ = binary.Write(&tiff, binary.LittleEndian, uint32(26))
 
