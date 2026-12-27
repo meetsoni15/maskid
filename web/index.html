@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self';" />
+  <title>MaskID + CleanDoc — Zero-Server ID Watermarker, EXIF Scrubber &amp; PDF/SVG Disarmer</title>
+  <meta name="description" content="100% browser-local Go WebAssembly privacy firewall: watermark & redact ID documents, strip EXIF/GPS, embed invisible leak-trace fingerprints, and disarm malicious PDF/SVG files offline." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        Mask<span>ID</span> <small>+ CleanDoc</small>
+      </div>
+      <div class="status-group">
+        <span id="wasm-status" class="pill warn">Loading Go Wasm…</span>
+        <span class="pill ok" title="Enforced by strict Content-Security-Policy connect-src 'self'">Zero-Upload · Offline Ready</span>
+        <a class="gh-link" href="https://github.com/meetsoni15/maskid" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro">
+      <h1>Protect IDs Before Sending. Disarm Untrusted Files Before Opening.</h1>
+      <p>
+        Every check runs <strong>inside your browser</strong> using Go compiled to WebAssembly. Strict CSP (<code>connect-src 'self'</code>) ensures zero documents ever leave your device.
+      </p>
+      <div class="tabs-nav" role="tablist" aria-label="Workspace modes">
+        <button class="tab-btn" role="tab" aria-selected="true" data-tab="maskid">1. MaskID Watermark &amp; Redact</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="cleandoc">2. CleanDoc File &amp; QR Disarmer</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tracer">3. Leak Tracer (LSB Decoder)</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: MASKID -->
+    <section class="panel active" id="panel-maskid">
+      <div class="split">
+        <div class="card controls">
+          <h2>1. Load Document</h2>
+          <div class="file-actions">
+            <label class="btn primary" for="id-file-input">Choose ID / Photo (PNG/JPEG)</label>
+            <input id="id-file-input" type="file" accept="image/png,image/jpeg" hidden />
+            <button id="load-sample-id" class="btn" type="button">Load Sample Specimen ID</button>
+          </div>
+          <div id="id-scrub-box" class="scrub-summary muted">
+            Upload an image or load the sample specimen to strip EXIF, GPS, and camera metadata in Go Wasm.
+          </div>
+
+          <h2>2. Redact Sensitive Fields</h2>
+          <p class="hint">Drag boxes directly on the canvas preview over ID numbers, signatures, or MRZ lines.</p>
+          <div class="row-gap">
+            <select id="redact-mode" aria-label="Redaction style">
+              <option value="black">Solid Blackout</option>
+              <option value="blur">Heavy Pixel Blur</option>
+            </select>
+            <button id="undo-redact" class="btn sm" type="button">Undo Box</button>
+            <button id="clear-redact" class="btn sm" type="button">Clear All</button>
+          </div>
+
+          <h2>3. Purpose Watermark &amp; Leak Trace</h2>
+          <label class="fld">
+            Recipient / Organization
+            <input id="wm-recipient" type="text" value="Skyline Realty" placeholder="e.g. Acme Realty or HR Team" />
+          </label>
+          <label class="fld">
+            Purpose Label
+            <input id="wm-purpose" type="text" value="Rental Verification Only" placeholder="e.g. Apartment Application" />
+          </label>
+          <div class="grid-2">
+            <label class="fld">
+              Opacity (<span id="wm-opacity-val">26%</span>)
+              <input id="wm-opacity" type="range" min="10" max="65" value="26" />
+            </label>
+            <label class="fld">
+              Angle (<span id="wm-angle-val">-28deg</span>)
+              <input id="wm-angle" type="range" min="-55" max="55" value="-28" />
+            </label>
+          </div>
+          <div class="row-gap" style="margin: 0.4rem 0 0.8rem;">
+            <span class="hint" style="margin:0;">Ink:</span>
+            <button class="swatch active" type="button" data-color="#ffffff">White</button>
+            <button class="swatch" type="button" data-color="#38bdf8">Cyan</button>
+            <button class="swatch" type="button" data-color="#f87171">Crimson</button>
+          </div>
+
+          <label class="chk-lbl">
+            <input id="embed-lsb-toggle" type="checkbox" checked />
+            Embed invisible PNG LSB leak-trace fingerprint
+          </label>
+
+          <div class="row-gap" style="margin-top: 1rem;">
+            <button id="export-masked-btn" class="btn primary" type="button" disabled>Export Protected PNG</button>
+            <button id="verify-last-btn" class="btn" type="button" disabled>Test in Leak Tracer →</button>
+          </div>
+          <div id="export-status" class="muted" style="font-size: 0.84rem; margin-top: 0.6rem;"></div>
+        </div>
+
+        <div class="card canvas-card">
+          <div class="canvas-bar">
+            <span id="canvas-meta" class="muted">No image loaded yet</span>
+            <span id="redact-count" class="pill">0 redactions</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="id-canvas" width="760" height="480"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CLEANDOC -->
+    <section class="panel" id="panel-cleandoc">
+      <div class="split">
+        <div class="card">
+          <h2>CleanDoc Client-Side CDR</h2>
+          <p class="hint">Inspect and neutralize threats in untrusted PDF, SVG, JPEG, or PNG files locally inside Go WebAssembly.</p>
+          <div class="file-actions">
+            <label class="btn primary" for="cd-file-input">Inspect &amp; Disarm File</label>
+            <input id="cd-file-input" type="file" accept=".pdf,.svg,.png,.jpg,.jpeg,application/pdf,image/svg+xml,image/png,image/jpeg" hidden />
+          </div>
+          <div class="sample-strip">
+            <span class="hint" style="margin:0;">Quick Threat Demos:</span>
+            <button id="demo-pdf-btn" class="btn sm" type="button">Infected PDF (/JS + /Launch)</button>
+            <button id="demo-svg-btn" class="btn sm" type="button">XSS + Tracker SVG</button>
+            <button id="demo-jpg-btn" class="btn sm" type="button">GPS-Tagged JPEG</button>
+          </div>
+          <label class="chk-lbl" style="margin-top: 0.6rem;">
+            <input id="pdf-uri-toggle" type="checkbox" checked />
+            Also neutralize clickable/beacon <code>/URI</code> actions in PDFs
+          </label>
+          <div id="cd-download-area" style="margin-top: 1rem;"></div>
+
+          <hr class="sep" />
+          <h2>Safe QR Code Inspector</h2>
+          <p class="hint">Decodes QR payloads offline using native browser vision without opening URLs, flagging IP-literals, shorteners, punycode, and <code>javascript:</code> traps.</p>
+          <label class="btn" for="qr-file-input">Inspect QR Image</label>
+          <input id="qr-file-input" type="file" accept="image/*" hidden />
+          <div id="qr-result" class="qr-box muted" style="margin-top: 0.75rem;">No QR image scanned yet.</div>
+        </div>
+
+        <div class="card">
+          <h2>Disarm Inspection Report</h2>
+          <div id="cd-badges" class="row-gap" style="margin-bottom: 0.75rem;"></div>
+          <ul id="cd-findings" class="findings"></ul>
+          <pre class="json-pre"><code id="cd-json">Select or drop a PDF, SVG, JPEG, or PNG file to view structural security findings.</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LEAK TRACER -->
+    <section class="panel" id="panel-tracer">
+      <div class="split">
+        <div class="card">
+          <h2>PNG Leak-Trace Forensic Decoder</h2>
+          <p class="hint">
+            Found a leaked copy of an ID you shared? Drop the PNG here to extract the CRC32-verified recipient fingerprint hidden inside RGB pixel LSBs.
+          </p>
+          <div class="file-actions">
+            <label class="btn primary" for="trace-file-input">Scan PNG for Leak Trace</label>
+            <input id="trace-file-input" type="file" accept="image/png" hidden />
+          </div>
+          <p class="caveat">
+            Note: PNG lossless format preserves LSB fingerprints across renaming or EXIF stripping. Re-compressing as lossy JPEG or resizing pixels alters LSB values.
+          </p>
+        </div>
+        <div class="card">
+          <h2>Extracted Provenance</h2>
+          <div id="trace-result" class="muted">Waiting for PNG upload or MaskID export test…</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>MaskID + CleanDoc · Zero-Server Privacy Firewall (Go + WebAssembly)</span>
+    <span><a href="https://github.com/meetsoni15/maskid">github.com/meetsoni15/maskid</a> · Apache 2.0</span>
+  </footer>
+
+  <script src="wasm_exec.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -13,7 +13,7 @@ wasm:
 	GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o web/maskid.wasm ./cmd/wasm
 	@WASM_EXEC="$$(go env GOROOT)/lib/wasm/wasm_exec.js"; \
 	if [ ! -f "$$WASM_EXEC" ]; then WASM_EXEC="$$(go env GOROOT)/misc/wasm/wasm_exec.js"; fi; \
-	cp "$$WASM_EXEC" web/wasm_exec.js
+	install -m 0644 "$$WASM_EXEC" web/wasm_exec.js
 	@echo "Built web/maskid.wasm and copied web/wasm_exec.js"
 
 serve: wasm
