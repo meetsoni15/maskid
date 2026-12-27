@@ -1,0 +1,9 @@
+.wrangler
+.wrangler/**
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+wrangler.*
+.DS_Store
+*.bak

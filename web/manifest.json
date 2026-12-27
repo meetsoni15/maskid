@@ -1,0 +1,9 @@
+{
+  "name": "MaskID + CleanDoc",
+  "short_name": "MaskID",
+  "description": "Zero-server Go WebAssembly ID watermarker, EXIF scrubber, LSB leak tracer, and PDF/SVG disarmer.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#050912",
+  "theme_color": "#38bdf8"
+}
